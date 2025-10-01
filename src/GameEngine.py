@@ -2,7 +2,7 @@
 # -*- coding: iso-8859-1 -*-                                        #
 #                                                                   #
 # Frets on Fire                                                     #
-# Copyright (C) 2006 Sami Kyöstilä                                  #
+# Copyright (C) 2006 Sami Kyï¿½stilï¿½                                  #
 #                                                                   #
 # This program is free software; you can redistribute it and/or     #
 # modify it under the terms of the GNU General Public License       #
@@ -20,6 +20,8 @@
 # MA  02110-1301, USA.                                              #
 #####################################################################
 
+import os
+os.environ["SDL_VIDEO_X11_FORCE_EGL"] = "1"
 from OpenGL.GL import *
 import pygame
 import os
@@ -52,9 +54,6 @@ Config.define("game",   "uploadscores", bool,  False, text = _("Upload Highscore
 Config.define("game",   "uploadurl",    str,   "http://fretsonfire.sourceforge.net/play")
 Config.define("game",   "leftymode",    bool,  False, text = _("Lefty mode"),           options = {False: _("No"), True: _("Yes")})
 Config.define("game",   "tapping",      bool,  True,  text = _("Tappable notes"),       options = {False: _("No"), True: _("Yes")})
-Config.define("game",   "compactlist",  bool,  False, text = _("Compact song list"),    options = {False: _("No"), True: _("Yes")})
-Config.define("game",   "autopreview",  bool,  True,  text = _("Song auto preview"),    options = {False: _("No"), True: _("Yes")})
-Config.define("game",   "artistsort",   bool,  False, text = _("Sort by artist"),       options = {False: _("No"), True: _("Yes")})
 Config.define("video",  "fullscreen",   bool,  False, text = _("Fullscreen Mode"),      options = {False: _("No"), True: _("Yes")})
 Config.define("video",  "multisamples", int,   4,     text = _("Antialiasing Quality"), options = {0: _("None"), 2: _("2x"), 4: _("4x"), 6: _("6x"), 8: _("8x")})
 Config.define("video",  "resolution",   str,   "640x480")
@@ -148,13 +147,17 @@ class GameEngine(Engine):
     bufferSize   = self.config.get("audio", "buffersize")
     
     self.audio.pre_open(frequency = frequency, bits = bits, stereo = stereo, bufferSize = bufferSize)
-    pygame.init()
     self.audio.open(frequency = frequency, bits = bits, stereo = stereo, bufferSize = bufferSize)
 
     Log.debug("Initializing video.")
     width, height = [int(s) for s in self.config.get("video", "resolution").split("x")]
     fullscreen    = self.config.get("video", "fullscreen")
     multisamples  = self.config.get("video", "multisamples")
+
+    pygame.display.gl_set_attribute(pygame.GL_CONTEXT_MAJOR_VERSION, 2)
+    pygame.display.gl_set_attribute(pygame.GL_CONTEXT_MINOR_VERSION, 1)
+    pygame.display.gl_set_attribute(pygame.GL_CONTEXT_PROFILE_MASK, pygame.GL_CONTEXT_PROFILE_COMPATIBILITY)
+
     self.video.setMode((width, height), fullscreen = fullscreen, multisamples = multisamples)
 
     # Enable the high priority timer if configured
@@ -246,9 +249,7 @@ class GameEngine(Engine):
       self.restartRequested = True
       self.input.broadcastSystemEvent("restartRequested")
     else:
-        # evilynux - With self.audio.close(), calling self.quit() results in
-        #            a crash. Calling the parent directly as a workaround.
-        Engine.quit(self)
+      self.quit()
     
   def quit(self):
     self.audio.close()
@@ -349,6 +350,7 @@ class GameEngine(Engine):
     
     done = Engine.run(self)
     self.clearScreen()
+    self.video.flip()
     self.view.render()
     if self.debugLayer:
       self.debugLayer.render(1.0, True)
@@ -362,7 +364,7 @@ class GameEngine(Engine):
       sys.exit(0)
     except SystemExit:
       sys.exit(0)
-    except Exception, e:
+    except Exception as e:
       def clearMatrixStack(stack):
         try:
           glMatrixMode(stack)
@@ -383,6 +385,6 @@ class GameEngine(Engine):
       clearMatrixStack(GL_PROJECTION)
       clearMatrixStack(GL_MODELVIEW)
       
-      Dialogs.showMessage(self, unicode(e))
+      Dialogs.showMessage(self, str(e))
       self.handlingException = False
       return True

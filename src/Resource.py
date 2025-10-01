@@ -2,7 +2,7 @@
 # -*- coding: iso-8859-1 -*-                                        #
 #                                                                   #
 # Frets on Fire                                                     #
-# Copyright (C) 2006 Sami Kyöstilä                                  #
+# Copyright (C) 2006 Sami Kyï¿½stilï¿½                                  #
 #                                                                   #
 # This program is free software; you can redistribute it and/or     #
 # modify it under the terms of the GNU General Public License       #
@@ -21,7 +21,7 @@
 #####################################################################
 
 import os
-from Queue import Queue, Empty
+from queue import Queue, Empty
 from threading import Thread, BoundedSemaphore
 import time
 import shutil
@@ -78,7 +78,7 @@ class Loader(Thread):
     Log.notice("Loaded %s.%s in %.3f seconds" % (self.target.__class__.__name__, self.name, self.time))
     
     if self.exception:
-      raise self.exception[0], self.exception[1], self.exception[2]
+      raise self.exception[1].with_traceback(self.exception[2])
     if self.target and self.name:
       setattr(self.target, self.name, self.result)
     if self.onLoad:
@@ -90,7 +90,7 @@ class Loader(Thread):
     return self.result
 
 class Resource(Task):
-  def __init__(self, dataPath = os.path.join("..", "data")):
+  def __init__(self, dataPath = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")):
     self.resultQueue = Queue()
     self.dataPaths = [dataPath]
     self.loaderSemaphore = BoundedSemaphore(value = 1)
@@ -108,8 +108,6 @@ class Resource(Task):
     if not args.get("writable", False):
       for dataPath in self.dataPaths:
         readOnlyPath = os.path.join(dataPath, *name)
-        # If the requested file is in the read-write path and not in the
-        # read-only path, use the existing read-write one.
         if os.path.isfile(readOnlyPath):
           return readOnlyPath
         readWritePath = os.path.join(getWritableResourcePath(), *name)

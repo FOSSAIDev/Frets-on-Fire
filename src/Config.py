@@ -2,7 +2,7 @@
 # -*- coding: iso-8859-1 -*-                                        #
 #                                                                   #
 # Frets on Fire                                                     #
-# Copyright (C) 2006 Sami Kyöstilä                                  #
+# Copyright (C) 2006 Sami Kyï¿½stilï¿½                                  #
 #                                                                   #
 # This program is free software; you can redistribute it and/or     #
 # modify it under the terms of the GNU General Public License       #
@@ -20,7 +20,7 @@
 # MA  02110-1301, USA.                                              #
 #####################################################################
 
-from ConfigParser import ConfigParser
+from configparser import ConfigParser
 import Log
 import Resource
 import os
@@ -138,16 +138,12 @@ class Config:
     if not self.config.has_section(section):
       self.config.add_section(section)
 
-    if type(value) == unicode:
-      value = value.encode(encoding)
-    else:
-      value = str(value)
+    value = str(value)
 
     self.config.set(section, option, value)
     
-    f = open(self.fileName, "w")
-    self.config.write(f)
-    f.close()
+    with open(self.fileName, "w", encoding="utf-8") as f:
+      self.config.write(f)
 
 def get(section, option):
   """
@@ -169,4 +165,4 @@ def set(section, option, value):
   @param value:     New key value
   """
   global config
-  config.set(section, option, value)
+  return config.set(section, option, value)

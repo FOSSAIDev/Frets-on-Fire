@@ -2,7 +2,7 @@
 # -*- coding: iso-8859-1 -*-                                        #
 #                                                                   #
 # Frets on Fire                                                     #
-# Copyright (C) 2006 Sami Kyöstilä                                  #
+# Copyright (C) 2006 Sami Kyï¿½stilï¿½                                  #
 #                                                                   #
 # This program is free software; you can redistribute it and/or     #
 # modify it under the terms of the GNU General Public License       #
@@ -43,6 +43,6 @@ def dataPath():
     else:
       dataPath = "data"
   else:
-    dataPath = os.path.join("..", "data")
+    dataPath = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data"))
   return dataPath
   

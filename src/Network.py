@@ -2,7 +2,7 @@
 # -*- coding: iso-8859-1 -*-                                        #
 #                                                                   #
 # Frets on Fire                                                     #
-# Copyright (C) 2006 Sami Kyöstilä                                  #
+# Copyright (C) 2006 Sami Kyï¿½stilï¿½                                  #
 #                                                                   #
 # This program is free software; you can redistribute it and/or     #
 # modify it under the terms of the GNU General Public License       #
@@ -24,7 +24,7 @@ import asyncore
 import socket
 import struct
 import time
-import StringIO
+import io
 
 import Log
 
@@ -70,7 +70,7 @@ class Connection(asyncore.dispatcher):
     self._buffer = []
     self._sentSizeField = False
     self._receivedSizeField = 0
-    self._packet = StringIO.StringIO()
+    self._packet = io.BytesIO()
 
     if not sock:
       self.create_socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -80,6 +80,7 @@ class Connection(asyncore.dispatcher):
   #  return asyncore.dispatcher.__getattr__(self, name)
 
   def connect(self, host, port = PORT):
+    Log.debug("Attempting to connect to %s:%d" % (host, port))
     assert self.id is None
 
     asyncore.dispatcher.connect(self, (host, port))
@@ -89,8 +90,15 @@ class Connection(asyncore.dispatcher):
     while not self.connected and n < 600:
       communicate()
       n += 1
+      if n % 50 == 0: # Log less frequently to avoid spamming
+        Log.debug("Connection attempt %d, connected: %s" % (n, self.connected))
       if n > 100:
         time.sleep(.1)
+    
+    if self.connected:
+      Log.debug("Successfully connected to %s:%d" % (host, port))
+    else:
+      Log.debug("Failed to connect to %s:%d after %d attempts" % (host, port, n))
 
   def accept(self, id):
     assert self.id is None
@@ -110,25 +118,29 @@ class Connection(asyncore.dispatcher):
 
   def handle_read(self):
     try:
+      Log.debug("handle_read: _receivedSizeField = %d" % self._receivedSizeField)
       if not self._receivedSizeField:
         data = self.recv(2)
         if data:
           self._receivedSizeField = struct.unpack("H", data)[0]
+          Log.debug("handle_read: Received size field: %d" % self._receivedSizeField)
         return
       data = self.recv(self._receivedSizeField)
       if data:
+        Log.debug("handle_read: Received %d bytes of packet data." % len(data))
         self._receivedSizeField -= len(data)
         self._packet.write(data)
         if not self._receivedSizeField:
+          Log.debug("handle_read: Full packet received. Processing.")
           # The first packet contains the ID
           if self.id is None:
             self.id = struct.unpack("H", self._packet.getvalue())[0]
             self.handleRegistration()
+            Log.debug("handle_read: Connection ID set to %s" % self.id)
           else:
             self.handlePacket(self._packet.getvalue())
-          self._packet.truncate()
-          self._packet.seek(0)
-    except socket.error, e:
+          self._packet = io.BytesIO() # Reset packet buffer
+    except socket.error as e:
       Log.error("Socket error while receiving: %s" % str(e))
 
   def writable(self):
@@ -168,7 +180,7 @@ class Connection(asyncore.dispatcher):
       else:
         self._buffer = self._buffer[1:]
         self._sentSizeField = False
-    except socket.error, e:
+    except socket.error as e:
       Log.error("Socket error while sending: %s" % str(e))
 
 class Server(asyncore.dispatcher):
@@ -201,7 +213,7 @@ class Server(asyncore.dispatcher):
     self.handle_close()
 
   def handleClose(self):
-    for c in self.clients.values():
+    for c in list(self.clients.values()):
       c.close()
 
   def handle_close(self):

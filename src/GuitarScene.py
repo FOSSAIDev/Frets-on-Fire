@@ -2,7 +2,7 @@
 # -*- coding: iso-8859-1 -*-                                        #
 #                                                                   #
 # Frets on Fire                                                     #
-# Copyright (C) 2006 Sami Kyöstilä                                  #
+# Copyright (C) 2006 Sami Kyï¿½stilï¿½                                  #
 #                                                                   #
 # This program is free software; you can redistribute it and/or     #
 # modify it under the terms of the GNU General Public License       #
@@ -62,6 +62,7 @@ class GuitarSceneClient(GuitarScene, SceneClient):
     self.enteredCode      = []
     self.song             = None
     self.autoPlay         = False
+    self.paused           = False
     self.lastPickPos      = None
     self.lastSongPos      = 0.0
     self.keyBurstTimeout  = None
@@ -84,7 +85,7 @@ class GuitarSceneClient(GuitarScene, SceneClient):
     settingsMenu.fadeScreen = True
 
     self.menu = Menu(self.engine, [
-      (_("Return to Song"),    lambda: None),
+      (_("Return to Song"),    lambda: self.engine.view.popLayer(self.menu)),
       (_("Restart Song"),      self.restartSong),
       (_("Change Song"),       self.changeSong),
       (_("Settings"),          settingsMenu),
@@ -96,11 +97,13 @@ class GuitarSceneClient(GuitarScene, SceneClient):
   def pauseGame(self):
     if self.song:
       self.song.pause()
+    self.paused = True
 
   def resumeGame(self):
     self.loadSettings()
     if self.song:
       self.song.unpause()
+    self.paused = False
 
   def loadSettings(self):
     self.delay            = self.engine.config.get("audio", "delay")
@@ -158,6 +161,10 @@ class GuitarSceneClient(GuitarScene, SceneClient):
 
   def run(self, ticks):
     SceneClient.run(self, ticks)
+
+    if self.paused:
+        return
+
     pos = self.getSongPosition()
 
     # update song

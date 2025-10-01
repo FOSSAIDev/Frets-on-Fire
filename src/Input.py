@@ -2,7 +2,7 @@
 # -*- coding: iso-8859-1 -*-                                        #
 #                                                                   #
 # Frets on Fire                                                     #
-# Copyright (C) 2006 Sami Kyöstilä                                  #
+# Copyright (C) 2006 Sami Kyï¿½stilï¿½                                  #
 #                                                                   #
 # This program is free software; you can redistribute it and/or     #
 # modify it under the terms of the GNU General Public License       #
@@ -23,6 +23,7 @@
 import pygame
 import Log
 import Audio
+import sys
 
 from Task import Task
 from Player import Controls
@@ -200,7 +201,7 @@ class Input(Task):
       elif event.type == pygame.VIDEORESIZE:
         self.broadcastEvent(self.systemListeners, "screenResized", event.size)
       elif event.type == pygame.QUIT:
-        self.broadcastEvent(self.systemListeners, "quit")
+        sys.exit(0)
       elif event.type == MusicFinished:
         self.broadcastEvent(self.systemListeners, "musicFinished")
       elif event.type == pygame.JOYBUTTONDOWN: # joystick buttons masquerade as keyboard events

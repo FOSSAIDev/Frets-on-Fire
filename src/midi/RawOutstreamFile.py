@@ -2,12 +2,12 @@
 
 # standard library imports
 import sys
-from types import StringType
+
 from struct import unpack
-from cStringIO import StringIO
+from io import BytesIO
 
 # custom import
-from DataTypeConverters import writeBew, writeVar, fromBytes
+from .DataTypeConverters import writeBew, writeVar, fromBytes
 
 class RawOutstreamFile:
     
@@ -18,7 +18,7 @@ class RawOutstreamFile:
     """
 
     def __init__(self, outfile=''):
-        self.buffer = StringIO()
+        self.buffer = BytesIO()
         self.outfile = outfile
 
 
@@ -41,16 +41,15 @@ class RawOutstreamFile:
 
 
     def write(self):
-        "Writes to disc"
+        """Writes to disc"""
         if self.outfile:
-            if isinstance(self.outfile, StringType):
-                outfile = open(self.outfile, 'wb')
-                outfile.write(self.getvalue())
-                outfile.close()
+            if isinstance(self.outfile, str):
+                with open(self.outfile, 'wb') as outfile:
+                    outfile.write(self.getvalue())
             else:
                 self.outfile.write(self.getvalue())
         else:
-            sys.stdout.write(self.getvalue())
+            sys.stdout.buffer.write(self.getvalue())
                 
     def getvalue(self):
         return self.buffer.getvalue()

@@ -2,7 +2,7 @@
 # -*- coding: iso-8859-1 -*-                                        #
 #                                                                   #
 # Frets on Fire                                                     #
-# Copyright (C) 2006 Sami Kyöstilä                                  #
+# Copyright (C) 2006 Sami Kyï¿½stilï¿½                                  #
 #                                                                   #
 # This program is free software; you can redistribute it and/or     #
 # modify it under the terms of the GNU General Public License       #
@@ -164,7 +164,5 @@ class Player(object):
     self.score += score * self.getScoreMultiplier()
     
   def getScoreMultiplier(self):
-    try:
-      return SCORE_MULTIPLIER.index((self.streak / 10) * 10) + 1
-    except ValueError:
-      return len(SCORE_MULTIPLIER)
+    multiplier = (self.streak // 10) + 1
+    return min(multiplier, len(SCORE_MULTIPLIER))

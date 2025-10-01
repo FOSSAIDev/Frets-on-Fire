@@ -2,7 +2,7 @@
 # -*- coding: iso-8859-1 -*-                                        #
 #                                                                   #
 # Frets on Fire                                                     #
-# Copyright (C) 2006 Sami Kyöstilä                                  #
+# Copyright (C) 2006 Sami Kyï¿½stilï¿½                                  #
 #                                                                   #
 # This program is free software; you can redistribute it and/or     #
 # modify it under the terms of the GNU General Public License       #
@@ -59,7 +59,7 @@ class Video:
 
     try:
       self.screen = pygame.display.set_mode(resolution, flags)
-    except Exception, e:
+    except Exception as e:
       Log.error(str(e))
       if multisamples:
         Log.warn("Video setup failed. Trying without antialiasing.")

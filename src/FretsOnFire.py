@@ -2,7 +2,7 @@
 # -*- coding: iso-8859-1 -*-
 #####################################################################
 # Frets on Fire                                                     #
-# Copyright (C) 2006 Sami Kyöstilä                                  #
+# Copyright (C) 2006 Sami Kyï¿½stilï¿½                                  #
 #                                                                   #
 # This program is free software; you can redistribute it and/or     #
 # modify it under the terms of the GNU General Public License       #
@@ -59,7 +59,7 @@ if __name__ == "__main__":
   try:
     opts, args = getopt.getopt(sys.argv[1:], "vp:", ["verbose", "play="])
   except getopt.GetoptError:
-    print usage
+    print(usage)
     sys.exit(1)
 
   songName = None
@@ -95,9 +95,6 @@ if __name__ == "__main__":
         if hasattr(sys, "frozen"):
           if os.name == "nt":
             os.execl("FretsOnFire.exe", "FretsOnFire.exe", *sys.argv[1:])
-          elif sys.platform == "darwin":
-            # This exit code tells the launcher script to restart the game
-            sys.exit(100)
           else:
             os.execl("./FretsOnFire", "./FretsOnFire", *sys.argv[1:])
         else:

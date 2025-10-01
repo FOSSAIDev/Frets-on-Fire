@@ -2,7 +2,7 @@
 # -*- coding: iso-8859-1 -*-                                        #
 #                                                                   #
 # Frets on Fire                                                     #
-# Copyright (C) 2006 Sami Kyöstilä                                  #
+# Copyright (C) 2006 Sami Kyï¿½stilï¿½                                  #
 #                                                                   #
 # This program is free software; you can redistribute it and/or     #
 # modify it under the terms of the GNU General Public License       #
@@ -25,7 +25,7 @@ import os
 import Resource
 
 quiet = True
-logFile = open(os.path.join(Resource.getWritableResourcePath(), "fretsonfire.log"), "w")
+logFile = open(os.path.join(Resource.getWritableResourcePath(), "fretsonfire.log"), "w", encoding="iso-8859-1")
 encoding = "iso-8859-1"
 
 if "-v" in sys.argv:
@@ -47,10 +47,10 @@ else:
   }
 
 def log(cls, msg):
-  msg = unicode(msg).encode(encoding, "ignore")
+  msg = str(msg)
   if not quiet:
-    print labels[cls] + " " + msg
-  print >>logFile, labels[cls] + " " + msg
+    print(labels[cls] + " " + msg)
+  print(labels[cls] + " " + msg, file=logFile)
 
 warn   = lambda msg: log("warn", msg)
 debug  = lambda msg: log("debug", msg)

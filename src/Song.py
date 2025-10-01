@@ -2,7 +2,7 @@
 # -*- coding: iso-8859-1 -*-                                        #
 #                                                                   #
 # Frets on Fire                                                     #
-# Copyright (C) 2006 Sami Kyöstilä                                  #
+# Copyright (C) 2006 Sami Kyï¿½stilï¿½                                  #
 #                                                                   #
 # This program is free software; you can redistribute it and/or     #
 # modify it under the terms of the GNU General Public License       #
@@ -23,15 +23,17 @@
 import midi
 import Log
 import Audio
-from ConfigParser import ConfigParser
+import pygame
+from configparser import ConfigParser
 import os
+import functools
 import re
 import shutil
 import Config
-import sha
+import hashlib
 import binascii
-import Cerealizer
-import urllib
+import cerealizer
+from urllib import request, parse
 import Version
 import Theme
 from Language import _
@@ -79,39 +81,41 @@ class SongInfo(object):
     
     scores = self._get("scores", str, "")
     if scores:
-      scores = Cerealizer.loads(binascii.unhexlify(scores))
-      for difficulty in scores.keys():
+      if len(scores) % 2 != 0:
+        Log.warn("Corrupted scores data in %s: Odd-length hexadecimal string. Skipping scores import." % self.fileName)
+      else:
         try:
-          difficulty = difficulties[difficulty]
-        except KeyError:
-          continue
-        for score, stars, name, hash in scores[difficulty.id]:
-          if self.getScoreHash(difficulty, score, stars, name) == hash:
-            self.addHighscore(difficulty, score, stars, name)
-          else:
-            Log.warn("Weak hack attempt detected. Better luck next time.")
+          scores = cerealizer.loads(binascii.unhexlify(scores))
+          for difficulty in scores.keys():
+            try:
+              difficulty = difficulties[difficulty]
+            except KeyError:
+              continue
+            for score, stars, name, hash in scores[difficulty.id]:
+              if self.getScoreHash(difficulty, score, stars, name) == hash:
+                self.addHighscore(difficulty, score, stars, name)
+              else:
+                Log.warn("Weak hack attempt detected. Better luck next time.")
+        except Exception as e:
+          Log.warn("Error deserializing scores from %s: %s. Skipping scores import." % (self.fileName, e))
 
   def _set(self, attr, value):
     if not self.info.has_section("song"):
       self.info.add_section("song")
-    if type(value) == unicode:
-      value = value.encode(Config.encoding)
-    else:
-      value = str(value)
+    value = str(value)
     self.info.set("song", attr, value)
     
   def getObfuscatedScores(self):
     s = {}
     for difficulty in self.highScores.keys():
       s[difficulty.id] = [(score, stars, name, self.getScoreHash(difficulty, score, stars, name)) for score, stars, name in self.highScores[difficulty]]
-    return binascii.hexlify(Cerealizer.dumps(s))
+    return binascii.hexlify(cerealizer.dumps(s))
 
   def save(self):
     self._set("scores", self.getObfuscatedScores())
     
-    f = open(self.fileName, "w")
-    self.info.write(f)
-    f.close()
+    with open(self.fileName, "w", encoding="utf-8") as f:
+      self.info.write(f)
     
   def _get(self, attr, type = None, default = ""):
     try:
@@ -139,7 +143,7 @@ class SongInfo(object):
         midiIn.read()
       except MidiInfoReader.Done:
         pass
-      info.difficulties.sort(lambda a, b: cmp(b.id, a.id))
+      info.difficulties.sort(key=lambda a: a.id, reverse=True)
       self._difficulties = info.difficulties
     except:
       self._difficulties = difficulties.values()
@@ -166,7 +170,7 @@ class SongInfo(object):
     self._set("artist", value)
     
   def getScoreHash(self, difficulty, score, stars, name):
-    return sha.sha("%d%d%d%s" % (difficulty.id, score, stars, name)).hexdigest()
+    return hashlib.sha1(("%d%d%d%s" % (difficulty.id, score, stars, name)).encode('utf-8')).hexdigest()
     
   def getDelay(self):
     return self._get("delay", int, 0)
@@ -188,14 +192,14 @@ class SongInfo(object):
         "scores":   self.getObfuscatedScores(),
         "version":  Version.version()
       }
-      data = urllib.urlopen(url + "?" + urllib.urlencode(d)).read()
+      data = request.urlopen(url + "?" + parse.urlencode(d)).read().decode('utf-8')
       Log.debug("Score upload result: %s" % data)
       if ";" in data:
         fields = data.split(";")
       else:
         fields = [data, "0"]
       return (fields[0] == "True", int(fields[1]))
-    except Exception, e:
+    except Exception as e:
       Log.error(e)
       return (False, 0)
   
@@ -203,7 +207,7 @@ class SongInfo(object):
     if not difficulty in self.highScores:
       self.highScores[difficulty] = []
     self.highScores[difficulty].append((score, stars, name))
-    self.highScores[difficulty].sort(lambda a, b: {True: -1, False: 1}[a[0] > b[0]])
+    self.highScores[difficulty].sort(key=lambda a: a[0], reverse=True)
     self.highScores[difficulty] = self.highScores[difficulty][:5]
     for i, scores in enumerate(self.highScores[difficulty]):
       _score, _stars, _name = scores
@@ -248,16 +252,12 @@ class LibraryInfo(object):
   def _set(self, attr, value):
     if not self.info.has_section("library"):
       self.info.add_section("library")
-    if type(value) == unicode:
-      value = value.encode(Config.encoding)
-    else:
-      value = str(value)
+    value = str(value)
     self.info.set("library", attr, value)
     
   def save(self):
-    f = open(self.fileName, "w")
-    self.info.write(f)
-    f.close()
+    with open(self.fileName, "w", encoding="utf-8") as f:
+      self.info.write(f)
     
   def _get(self, attr, type = None, default = ""):
     try:
@@ -458,13 +458,13 @@ class Song(object):
     try:
       if guitarTrackName:
         self.guitarTrack = Audio.StreamingSound(self.engine, self.engine.audio.getChannel(1), guitarTrackName)
-    except Exception, e:
+    except Exception as e:
       Log.warn("Unable to load guitar track: %s" % e)
 
     try:
       if rhythmTrackName:
         self.rhythmTrack = Audio.StreamingSound(self.engine, self.engine.audio.getChannel(2), rhythmTrackName)
-    except Exception, e:
+    except Exception as e:
       Log.warn("Unable to load rhythm track: %s" % e)
 	
     # load the notes
@@ -482,13 +482,13 @@ class Song(object):
       track.update()
 
   def getHash(self):
-    h = sha.new()
-    f = open(self.noteFileName, "rb")
-    bs = 1024
-    while True:
-      data = f.read(bs)
-      if not data: break
-      h.update(data)
+    h = hashlib.sha1()
+    with open(self.noteFileName, "rb") as f:
+      bs = 1024
+      while True:
+        data = f.read(bs)
+        if not data: break
+        h.update(data)
     return h.hexdigest()
   
   def setBpm(self, bpm):
@@ -525,8 +525,6 @@ class Song(object):
     self.engine.audio.unpause()
 
   def setGuitarVolume(self, volume):
-    if not self.rhythmTrack:
-      volume = max(.1, volume)
     if self.guitarTrack:
       self.guitarTrack.setVolume(volume)
     else:
@@ -566,7 +564,10 @@ class Song(object):
     if not self._playing:
       pos = 0.0
     else:
-      pos = self.music.getPosition()
+      try:
+        pos = self.music.getPosition()
+      except pygame.error:
+        pos = 0.0
     if pos < 0.0:
       pos = 0.0
     return pos + self.start
@@ -630,8 +631,8 @@ class MidiWriter:
 
     # Collect all events
     events = [zip([difficulty] * len(track.getAllEvents()), track.getAllEvents()) for difficulty, track in enumerate(self.song.tracks)]
-    events = reduce(lambda a, b: a + b, events)
-    events.sort(lambda a, b: {True: 1, False: -1}[a[1][0] > b[1][0]])
+    events = functools.reduce(lambda a, b: a + b, events)
+    events.sort(key=lambda a: a[1][0])
     heldNotes = []
 
     for difficulty, event in events:
@@ -650,7 +651,7 @@ class MidiWriter:
         self.out.update_time(time, relative = 0)
         self.out.note_on(0, note, event.special and 127 or 100)
         heldNotes.append((note, time + self.midiTime(event.length)))
-        heldNotes.sort(lambda a, b: {True: 1, False: -1}[a[1] > b[1]])
+        heldNotes.sort(key=lambda a: a[1])
 
     # Turn of any remaining notes
     for note, endTime in heldNotes:
@@ -668,7 +669,7 @@ class ScriptReader:
     self.file = scriptFile
 
   def read(self):
-    for line in self.file.xreadlines():
+    for line in self.file:
       if line.startswith("#"): continue
       time, length, type, data = re.split("[\t ]+", line.strip(), 3)
       time   = float(time)
@@ -830,15 +831,14 @@ def createSong(engine, name, guitarTrackName, backgroundTrackName, rhythmTrackNa
   else:
     rhythmFile = None
     
-  f = open(noteFile, "wb")
-  m = midi.MidiOutFile(f)
-  m.header()
-  m.start_of_track()
-  m.update_time(0)
-  m.end_of_track()
-  m.eof()
-  m.write()
-  f.close()
+  with open(noteFile, "wb") as f:
+    m = midi.MidiOutFile(f)
+    m.header()
+    m.start_of_track()
+    m.update_time(0)
+    m.end_of_track()
+    m.eof()
+    m.write()
 
   song = Song(engine, infoFile, songFile, guitarFile, rhythmFile, noteFile)
   song.info.name = name
@@ -870,7 +870,6 @@ def getAvailableLibraries(engine, library = DEFAULT_LIBRARY):
             libraries.append(LibraryInfo(libName, os.path.join(libraryRoot, "library.ini")))
             libraryRoots.append(libraryRoot)
             break
-  libraries.sort(lambda a, b: cmp(a.name, b.name))
   return libraries
 
 def getAvailableSongs(engine, library = DEFAULT_LIBRARY, includeTutorials = False):
@@ -887,5 +886,5 @@ def getAvailableSongs(engine, library = DEFAULT_LIBRARY, includeTutorials = Fals
   songs = [SongInfo(engine.resource.fileName(library, name, "song.ini", writable = True)) for name in names]
   if not includeTutorials:
     songs = [song for song in songs if not song.tutorial]
-  songs.sort(lambda a, b: cmp(a.name, b.name))
+  songs.sort(key=lambda a: a.name)
   return songs

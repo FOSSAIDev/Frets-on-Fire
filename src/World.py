@@ -2,7 +2,7 @@
 # -*- coding: iso-8859-1 -*-                                        #
 #                                                                   #
 # Frets on Fire                                                     #
-# Copyright (C) 2006 Sami Kyöstilä                                  #
+# Copyright (C) 2006 Sami Kyï¿½stilï¿½                                  #
 #                                                                   #
 # This program is free software; you can redistribute it and/or     #
 # modify it under the terms of the GNU General Public License       #
@@ -24,6 +24,7 @@ from Player import Player
 from Session import MessageHandler, Message
 import Network
 import SceneFactory
+import Log
 
 STARTUP_SCENE = "SongChoosingScene"
 
@@ -160,12 +161,16 @@ class WorldServer(World):
         self.deleteScene(scene)
 
   def handleStartGame(self, sender, args):
+    Log.debug("WorldServer.handleStartGame called by sender %s with args %s" % (sender, args))
     self.server.broadcastMessage(GameStarted())
+    Log.debug("GameStarted message broadcasted.")
     id = self.createScene(STARTUP_SCENE, **args)
+    Log.debug("Scene created with ID: %s" % id)
     if id:
       for player in self.players:
         playerId = self.objects.id(player)
         self.server.broadcastMessage(EnterScene(sceneId = id, playerId = playerId))
+        Log.debug("EnterScene message broadcasted for player %s to scene %s" % (playerId, id))
 
   def handleEnterScene(self, sender, sceneId, playerId):
     scene  = self.objects[sceneId]

@@ -2,7 +2,7 @@
 # -*- coding: iso-8859-1 -*-                                        #
 #                                                                   #
 # Frets on Fire                                                     #
-# Copyright (C) 2006 Sami Kyöstilä                                  #
+# Copyright (C) 2006 Sami Kyï¿½stilï¿½                                  #
 #                                                                   #
 # This program is free software; you can redistribute it and/or     #
 # modify it under the terms of the GNU General Public License       #
@@ -22,6 +22,7 @@
 
 import re
 import os
+import io
 from xml import sax
 from OpenGL.GL import *
 from numpy import reshape, dot, transpose, identity, zeros, float32
@@ -539,7 +540,7 @@ class SvgDrawing:
     self.transform = SvgTransform()
 
     # Detect the type of data passed in
-    if type(svgData) == file:
+    if isinstance(svgData, io.IOBase):
       self.svgData = svgData.read()
     elif type(svgData) == str:
       bitmapFile = svgData.replace(".svg", ".png")

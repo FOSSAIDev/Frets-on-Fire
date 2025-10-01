@@ -201,9 +201,7 @@ else: # pygame
       return Channel(n)
 
     def close(self):
-      # PyGame crashes on mac if you do this
-      if sys.platform != "darwin":
-        pygame.mixer.quit()
+      pygame.mixer.quit()
 
     def pause(self):
       pygame.mixer.pause()
@@ -416,7 +414,7 @@ if "ogg.vorbis" in sys.modules:
     def __new__(cls, engine, channel, fileName):
       frequency, format, stereo = pygame.mixer.get_init()
       if fileName.lower().endswith(".ogg"):
-        if frequency == 44100 and format == -16 and stereo and ogg:
+        if frequency == 44100 and format == -16 and stereo:
           return StreamingOggSound(engine, channel, fileName)
         else:
           Log.warn("Audio settings must match stereo 16 bits at 44100 Hz in order to stream OGG files.")

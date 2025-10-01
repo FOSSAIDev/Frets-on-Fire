@@ -2,7 +2,7 @@
 # -*- coding: iso-8859-1 -*-                                        #
 #                                                                   #
 # Frets on Fire                                                     #
-# Copyright (C) 2006 Sami Kyöstilä                                  #
+# Copyright (C) 2006 Sami Kyï¿½stilï¿½                                  #
 #                                                                   #
 # This program is free software; you can redistribute it and/or     #
 # modify it under the terms of the GNU General Public License       #
@@ -141,7 +141,7 @@ class Font:
       if len(text) > 5:
         # Limit the cache size
         if len(self.stringCache) > self.stringCacheLimit:
-          del self.stringCache[self.stringCache.keys()[0]]
+          del self.stringCache[list(self.stringCache.keys())[0]]
         self.stringCache[(text, scale)] = cacheEntry
     else:
       cacheEntry = self.stringCache[(text, scale)]

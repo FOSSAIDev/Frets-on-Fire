@@ -2,7 +2,7 @@
 # -*- coding: iso-8859-1 -*-                                        #
 #                                                                   #
 # Frets on Fire                                                     #
-# Copyright (C) 2006 Sami Kyöstilä                                  #
+# Copyright (C) 2006 Sami Kyï¿½stilï¿½                                  #
 #                                                                   #
 # This program is free software; you can redistribute it and/or     #
 # modify it under the terms of the GNU General Public License       #
@@ -24,13 +24,12 @@ from __future__ import division
 
 import Log
 import Config
-import Image
+from PIL import Image
 import pygame
-import StringIO
-import PngImagePlugin
+from io import StringIO
 from OpenGL.GL import *
 from OpenGL.GLU import *
-from Queue import Queue, Empty
+from queue import Queue, Empty
 
 Config.define("opengl", "supportfbo", bool, False)
 
@@ -210,7 +209,7 @@ class Texture:
     """Load the texture from a PIL image"""
     image = image.transpose(Image.FLIP_TOP_BOTTOM)
     if image.mode == "RGBA":
-      string = image.tostring('raw', 'RGBA', 0, -1)
+      string = image.tobytes('raw', 'RGBA', 0, -1)
       self.loadRaw(image.size, string, GL_RGBA, 4)
     elif image.mode == "RGB":
       string = image.tostring('raw', 'RGB', 0, -1)

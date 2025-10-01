@@ -2,7 +2,7 @@
 # -*- coding: iso-8859-1 -*-                                        #
 #                                                                   #
 # Frets on Fire                                                     #
-# Copyright (C) 2006 Sami Kyöstilä                                  #
+# Copyright (C) 2006 Sami Kyï¿½stilï¿½                                  #
 #                                                                   #
 # This program is free software; you can redistribute it and/or     #
 # modify it under the terms of the GNU General Public License       #
@@ -21,7 +21,7 @@
 #####################################################################
 
 import pickle
-from StringIO import StringIO
+import io
 
 import Network
 import Engine
@@ -29,13 +29,7 @@ import Log
 import World
 import Task
 
-try:
-  reversed
-except:
-  def reversed(seq):
-    seq = seq[:]
-    seq.reverse()
-    return seq
+
 
 class Message:
   def __init__(self, **args):
@@ -58,13 +52,12 @@ class MessageBroker:
       self.messageHandlers.remove(handler)
 
   def signalMessage(self, sender, message):
-    #if not Log.quiet and len(str(message)) < 80:
-    #  Log.debug("From %s: %s" % (sender, message))
-    #  print self.messageHandlers
+    Log.debug("MessageBroker signaling message from sender %s to handlers: %s" % (sender, message))
     for handler in reversed(self.messageHandlers):
       try:
+        Log.debug("  - Signaling to handler: %s" % handler.__class__.__name__)
         handler.handleMessage(sender, message)
-      except Exception, e:
+      except Exception as e:
         import traceback
         traceback.print_exc()
 
@@ -80,9 +73,16 @@ class MessageHandler:
   def handleMessage(self, sender, message):
     f = None
     try:
-      n = "handle" + str(message.__class__).split(".")[-1]
+      n = "handle" + message.__class__.__name__
+      Log.debug("MessageHandler: Attempting to call method: %s" % n)
       f = getattr(self, n)
     except AttributeError:
+      Log.warn("MessageHandler: Method %s not found for message %s" % (n, message.__class__.__name__))
+      return None
+    except Exception as e:
+      Log.error("MessageHandler: Error in getattr for method %s: %s" % (n, e))
+      import traceback
+      traceback.print_exc()
       return None
     return f(sender, **message.__dict__)
 
@@ -98,35 +98,49 @@ class Phrasebook:
     self.sentClasses = {}
 
   def serialize(data):
-    s = StringIO()
+    s = io.BytesIO()
     pickle.Pickler(s, protocol = 2).dump(data)
     return s.getvalue()
   serialize = staticmethod(serialize)
 
   def unserialize(data):
-    return pickle.loads(data)
+    Log.debug("Phrasebook.unserialize: Data length: %d" % len(data))
+    try:
+      return pickle.loads(data)
+    except Exception as e:
+      Log.error("Failed to unserialize data: %s" % e)
+      import traceback
+      traceback.print_exc()
+      return None
   unserialize = staticmethod(unserialize)
 
   def decode(self, packet):
     data = self.unserialize(packet)
+    if data is None:
+        Log.debug("Phrasebook.decode: unserialize returned None.")
+        return None
     id = data[0]
+    Log.debug("Phrasebook.decode: Processing ID: %s" % id)
     if id < 0:
       self.receivedClasses[-id] = data[1:]
       Log.debug("Learned about %s, %d phrases now known." % (data[1], len(self.receivedClasses)))
+      return None # Explicitly return None for class definitions
     elif id in self.receivedClasses:
       message = self.receivedClasses[id][0]()
       if len(data) > 1:
         message.__dict__.update(dict(zip(self.receivedClasses[id][1], data[1:])))
+      Log.debug("Phrasebook.decode: Decoded message: %s" % message)
       return message
     else:
       Log.warn("Message with unknown class received: %d" % id)
+      return None
 
   def encode(self, message):
     packets = []
     
     if not message.__class__ in self.sentClasses:
       id = len(self.sentClasses) + 1
-      definition = [message.__class__, message.__dict__.keys()]
+      definition = [message.__class__, list(message.__dict__.keys())]
       self.sentClasses[message.__class__] = [id] + definition
       packets.append(self.serialize([-id] + definition))
       Log.debug("%d phrases taught." % len(self.sentClasses))
@@ -160,19 +174,19 @@ class BaseSession(Network.Connection, Task.Task, MessageHandler):
     return self.engine.disconnect(self)
 
   def sendMessage(self, message):
-    #print "Sent by %s:%s: %s" % (self.__class__, self.id, message)
-    #self.sendPacket(message.serialize())
+    Log.debug("ClientSession #%s sending message: %s" % (self.id, message))
     for packet in self.phrasebook.encode(message):
       self.sendPacket(packet)
 
   def handleMessage(self, sender, message):
-    #print "Received by %s:%s: %s" % (self.__class__, self.id, message)
+    Log.debug("BaseSession #%s processing message from sender %s: %s" % (self.id, sender, message))
     self.broker.signalMessage(sender, message)
 
   def handleRegistration(self):
     Log.debug("Connected as session #%d." % self.id)
 
   def isConnected(self):
+    Log.debug("ClientSession.isConnected() called, self.id: %s" % self.id)
     return self.id is not None
   
 class ServerSession(BaseSession):
@@ -182,9 +196,13 @@ class ServerSession(BaseSession):
     self.world = self.server.world
 
   def handlePacket(self, packet):
+    Log.debug("ServerSession #%s received raw packet (length: %d): %s" % (self.id, len(packet), repr(packet[:50]))) # Print first 50 bytes
     message = self.phrasebook.decode(packet)
     if message:
+      Log.debug("ServerSession #%s received and decoded message: %s" % (self.id, message))
       self.handleMessage(self.id, message)
+    else:
+      Log.debug("ServerSession #%s received packet but failed to decode." % self.id)
 
   def handleRegistration(self):
     self.broker.signalSessionOpened(self)

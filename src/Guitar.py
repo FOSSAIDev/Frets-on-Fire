@@ -493,11 +493,30 @@ class Guitar:
     if self.leftyMode:
       glScalef(-1, 1, 1)
 
+    glPushMatrix()
+    glTranslatef(0.0, 0, 0)
     self.renderNeck(visibility, song, pos)
+    glPopMatrix()
+
+    glPushMatrix()
+    glTranslatef(0.4, 0, 0)
     self.renderTracks(visibility)
+    glPopMatrix()
+
+    glPushMatrix()
+    glTranslatef(0.1, 0, 0)
     self.renderBars(visibility, song, pos)
+    glPopMatrix()
+
+    glPushMatrix()
+    glTranslatef(-0.4, 0, 0)
     self.renderNotes(visibility, song, pos)
+    glPopMatrix()
+
+    glPushMatrix()
+    glTranslatef(-0.4, 0, 0)
     self.renderFrets(visibility, song, controls)
+    glPopMatrix()
     if self.leftyMode:
       glScalef(-1, 1, 1)
 

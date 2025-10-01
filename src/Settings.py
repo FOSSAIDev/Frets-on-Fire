@@ -2,7 +2,7 @@
 # -*- coding: iso-8859-1 -*-                                        #
 #                                                                   #
 # Frets on Fire                                                     #
-# Copyright (C) 2006 Sami Kyöstilä                                  #
+# Copyright (C) 2006 Sami Kyï¿½stilï¿½                                  #
 #                                                                   #
 # This program is free software; you can redistribute it and/or     #
 # modify it under the terms of the GNU General Public License       #
@@ -40,7 +40,7 @@ class ConfigChoice(Menu.Choice):
     o = config.prototype[section][option]
     v = config.get(section, option)
     if isinstance(o.options, dict):
-      values     = o.options.values()
+      values     = list(o.options.values())
       values.sort()
       try:
         valueIndex = values.index(o.options[v])
@@ -127,22 +127,18 @@ class KeyConfigChoice(Menu.Choice):
 
 class SettingsMenu(Menu.Menu):
   def __init__(self, engine):
-    self.engine = engine
     applyItem = [(_("Apply New Settings"), self.applySettings)]
 
     modSettings = [
       ConfigChoice(engine.config, "mods",  "mod_" + m) for m in Mod.getAvailableMods(engine)
     ] + applyItem
-
+    
     gameSettings = [
       (_("Mod settings"), modSettings),
       ConfigChoice(engine.config, "game",  "language"),
       ConfigChoice(engine.config, "game",  "leftymode", autoApply = True),
       ConfigChoice(engine.config, "game",  "tapping", autoApply = True),
       ConfigChoice(engine.config, "game",  "uploadscores", autoApply = True),
-      ConfigChoice(engine.config, "game",  "compactlist", autoApply = True),
-      ConfigChoice(engine.config, "game",  "autopreview", autoApply = True),
-      ConfigChoice(engine.config, "game",  "artistsort", autoApply = True),
     ]
     gameSettingsMenu = Menu.Menu(engine, gameSettings + applyItem)
 
@@ -162,7 +158,7 @@ class SettingsMenu(Menu.Menu):
       KeyConfigChoice(engine, engine.config, "player", "key_cancel"),
     ]
     keySettingsMenu = Menu.Menu(engine, keySettings)
-
+    
     modes = engine.video.getVideoModes()
     modes.reverse()
     Config.define("video",  "resolution", str,   "640x480", text = _("Video Resolution"), options = ["%dx%d" % (m[0], m[1]) for m in modes])
@@ -200,7 +196,7 @@ class SettingsMenu(Menu.Menu):
       (_("Video Settings"),    videoSettingsMenu),
       (_("Audio Settings"),    audioSettingsMenu),
     ]
-
+  
     self.settingsToApply = settings + \
                            videoSettings + \
                            audioSettings + \
@@ -209,13 +205,12 @@ class SettingsMenu(Menu.Menu):
                            modSettings
 
     Menu.Menu.__init__(self, engine, settings)
-
+    
   def applySettings(self):
     for option in self.settingsToApply:
       if isinstance(option, ConfigChoice):
         option.apply()
-
-    Dialogs.showMessage(self.engine, _("Settings saved. Please restart the game to activate the new settings."))
+    self.engine.restart()
 
 class GameSettingsMenu(Menu.Menu):
   def __init__(self, engine):

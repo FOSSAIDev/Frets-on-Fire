@@ -1,11 +1,11 @@
 # -*- coding: ISO-8859-1 -*-
 
 # standard library imports
-from types import StringType
+
 from struct import unpack
 
 # custom import
-from DataTypeConverters import readBew, readVar, varLen
+from .DataTypeConverters import readBew, readVar, varLen
 
 
 class RawInstreamFile:
@@ -28,15 +28,14 @@ class RawInstreamFile:
         copy them into memory.
         """
         if infile:
-            if type(infile) in [str, unicode]:
-                infile = open(infile, 'rb')
-                self.data = infile.read()
-                infile.close()
+            if isinstance(infile, str):
+                with open(infile, 'rb') as f:
+                    self.data = f.read()
             else:
                 # don't close the f
                 self.data = infile.read()
         else:
-            self.data = ''
+            self.data = b''
         # start at beginning ;-)
         self.cursor = 0
 
@@ -95,14 +94,4 @@ class RawInstreamFile:
 
 
 
-if __name__ == '__main__':
 
-    test_file = 'test/midifiles/minimal.mid'
-    fis = RawInstreamFile(test_file)
-    print fis.nextSlice(len(fis.data))
-
-    test_file = 'test/midifiles/cubase-minimal.mid'
-    cubase_minimal = open(test_file, 'rb')
-    fis2 = RawInstreamFile(cubase_minimal)
-    print fis2.nextSlice(len(fis2.data))
-    cubase_minimal.close()

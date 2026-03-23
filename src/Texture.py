@@ -212,10 +212,10 @@ class Texture:
       string = image.tobytes('raw', 'RGBA', 0, -1)
       self.loadRaw(image.size, string, GL_RGBA, 4)
     elif image.mode == "RGB":
-      string = image.tostring('raw', 'RGB', 0, -1)
+      string = image.tobytes('raw', 'RGB', 0, -1)
       self.loadRaw(image.size, string, GL_RGB, 3)
     elif image.mode == "L":
-      string = image.tostring('raw', 'L', 0, -1)
+      string = image.tobytes('raw', 'L', 0, -1)
       self.loadRaw(image.size, string, GL_LUMINANCE, 1)
     else:
       raise TextureException("Unsupported image mode '%s'" % image.mode)
@@ -254,8 +254,8 @@ class Texture:
       # pygame doesn't support monochrome, so the fastest way
       # appears to be using PIL to do the conversion.
       string = pygame.image.tostring(surface, "RGB")
-      image = Image.fromstring("RGB", surface.get_size(), string).convert("L")
-      string = image.tostring('raw', 'L', 0, -1)
+      image = Image.frombytes("RGB", surface.get_size(), string).convert("L")
+      string = image.tobytes('raw', 'L', 0, -1)
       self.loadRaw(surface.get_size(), string, GL_LUMINANCE, GL_INTENSITY8)
     else:
       if alphaChannel:
@@ -273,8 +273,8 @@ class Texture:
       # pygame doesn't support monochrome, so the fastest way
       # appears to be using PIL to do the conversion.
       string = pygame.image.tostring(surface, "RGB")
-      image = Image.fromstring("RGB", surface.get_size(), string).convert("L")
-      string = image.tostring('raw', 'L', 0, -1)
+      image = Image.frombytes("RGB", surface.get_size(), string).convert("L")
+      string = image.tobytes('raw', 'L', 0, -1)
       self.loadSubRaw(surface.get_size(), position, string, GL_INTENSITY8)
     else:
       if alphaChannel:
@@ -303,12 +303,16 @@ class Texture:
     glTexSubImage2D(self.glTarget, 0, position[0], position[1], size[0], size[1], format, GL_UNSIGNED_BYTE, string)
 
   def loadEmpty(self, size, format):
+    w, h = int(size[0]), int(size[1])
+    # Hard safety clamp
+    if w <= 0 or h <= 0 or w > 2048 or h > 2048:
+       raise ValueError("Refusing to allocate texture of size %sx%s" % (w, h))
     self.pixelSize = size
     self.size = (1.0, 1.0)
     self.format = format
     Texture.bind(self)
-    glTexImage2D(GL_TEXTURE_2D, 0, format, size[0], size[1], 0,
-                 format, GL_UNSIGNED_BYTE, "\x00" * (size[0] * size[1] * 4))
+    glTexImage2D(GL_TEXTURE_2D, 0, format, w, h, 0,
+                 format, GL_UNSIGNED_BYTE, None)
 
   def setDefaults(self):
     """Set the default OpenGL options for this texture"""
@@ -329,7 +333,7 @@ class Texture:
   def __del__(self):
     # Queue this texture to be deleted later
     try:
-      cleanupQueue.put((glDeleteTextures, [self.texture]))
+      cleanupQueue.put((glDeleteTextures, [int(self.texture)]))
     except NameError:
       pass
 

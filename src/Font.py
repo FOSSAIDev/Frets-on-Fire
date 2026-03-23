@@ -186,7 +186,7 @@ class Font:
     glDisable(GL_TEXTURE_2D)
 
   def _allocateGlyphTexture(self):
-    t = TextureAtlas(size = glGetInteger(GL_MAX_TEXTURE_SIZE))
+    t = TextureAtlas(size = 1024)
     t.texture.setFilter(GL_LINEAR, GL_LINEAR)
     t.texture.setRepeat(GL_CLAMP, GL_CLAMP)
     self.glyphTextures.append(t)
@@ -207,8 +207,8 @@ class Font:
       # Draw outlines
       """
       import Image, ImageFilter
-      srcImg = Image.fromstring("RGBA", s.get_size(), pygame.image.tostring(s, "RGBA"))
-      img    = Image.fromstring("RGBA", s.get_size(), pygame.image.tostring(s, "RGBA"))
+      srcImg = Image.frombytes("RGBA", s.get_size(), pygame.image.tostring(s, "RGBA"))
+      img    = Image.frombytes("RGBA", s.get_size(), pygame.image.tostring(s, "RGBA"))
       for y in xrange(img.size[1]):
         for x in xrange(img.size[0]):
           a = 0
@@ -220,7 +220,7 @@ class Font:
               n += 1
           if a and srcImg.getpixel((x, y))[3] == 0:
             img.putpixel((x, y), (0, 0, 0, a / n))
-      s = pygame.image.fromstring(img.tostring(), s.get_size(), "RGBA")
+      s = pygame.image.frombytes(img.tobytes(), s.get_size(), "RGBA")
       """
 
       if not self.glyphTextures:

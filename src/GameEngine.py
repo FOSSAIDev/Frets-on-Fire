@@ -350,7 +350,6 @@ class GameEngine(Engine):
     
     done = Engine.run(self)
     self.clearScreen()
-    self.video.flip()
     self.view.render()
     if self.debugLayer:
       self.debugLayer.render(1.0, True)

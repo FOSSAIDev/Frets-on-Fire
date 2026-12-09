@@ -333,7 +333,8 @@ class Texture:
   def __del__(self):
     # Queue this texture to be deleted later
     try:
-      cleanupQueue.put((glDeleteTextures, [int(self.texture)]))
+      if hasattr(self, "texture"):
+        cleanupQueue.put((glDeleteTextures, [[int(self.texture)]]))
     except NameError:
       pass
 
